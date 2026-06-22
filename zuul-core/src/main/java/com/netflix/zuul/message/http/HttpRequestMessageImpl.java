@@ -544,7 +544,11 @@ public class HttpRequestMessageImpl implements HttpRequestMessage {
         }
         String portStr = headers.getFirst(HttpHeaderNames.X_FORWARDED_PORT);
         if (portStr != null && !portStr.isEmpty()) {
-            return Integer.parseInt(portStr);
+            try {
+                return Integer.parseInt(portStr);
+            } catch (NumberFormatException e) {
+                LOG.warn("Invalid X-Forwarded-Port header value: {}", portStr);
+            }
         }
 
         try {
