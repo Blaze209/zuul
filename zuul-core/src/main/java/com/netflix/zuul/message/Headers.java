@@ -50,6 +50,8 @@ public final class Headers {
     private static final Counter invalidHeaderCounter =
             Spectator.globalRegistry().counter("zuul.header.invalid.char");
 
+    private static final int MAX_HEADER_FIELD_SIZE = 16 * 1024; // 16KB
+
     public static Headers copyOf(Headers original) {
         return new Headers(Objects.requireNonNull(original, "original"));
     }
@@ -655,6 +657,10 @@ public final class Headers {
      */
     private static String validateField(@Nullable String value) {
         if (value != null) {
+            if (value.length() > MAX_HEADER_FIELD_SIZE) {
+                throw new ZuulException("Header field too large: " + value.length() + " bytes. Max allowed is "
+                        + MAX_HEADER_FIELD_SIZE);
+            }
             int pos = findInvalid(value);
             if (pos != ABSENT) {
                 invalidHeaderCounter.increment();

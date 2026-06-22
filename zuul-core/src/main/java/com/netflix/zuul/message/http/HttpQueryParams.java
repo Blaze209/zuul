@@ -30,6 +30,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringTokenizer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * User: michaels
@@ -37,6 +39,7 @@ import java.util.StringTokenizer;
  * Time: 10:58 AM
  */
 public class HttpQueryParams implements Cloneable {
+    private static final Logger LOG = LoggerFactory.getLogger(HttpQueryParams.class);
     private final ListMultimap<String, String> delegate;
     private final boolean immutable;
     private final Map<String, Boolean> trailingEquals;
@@ -73,7 +76,8 @@ public class HttpQueryParams implements Cloneable {
                     name = URLDecoder.decode(name, StandardCharsets.UTF_8);
                     value = URLDecoder.decode(value, StandardCharsets.UTF_8);
                 } catch (Exception e) {
-                    // do nothing
+                    // Ignore decoding errors but keep original malformed string
+                    LOG.debug("Error decoding query parameter. name={}, value={}", name, value, e);
                 }
 
                 queryParams.add(name, value);
@@ -90,7 +94,8 @@ public class HttpQueryParams implements Cloneable {
                 try {
                     name = URLDecoder.decode(name, StandardCharsets.UTF_8);
                 } catch (Exception e) {
-                    // do nothing
+                    // Ignore decoding errors but keep original malformed string
+                    LOG.debug("Error decoding query parameter name. name={}", name, e);
                 }
 
                 queryParams.add(name, "");

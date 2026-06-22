@@ -55,7 +55,7 @@ public class ZuulMessageImpl implements ZuulMessage {
     public ZuulMessageImpl(SessionContext context, Headers headers) {
         this.context = context == null ? new SessionContext() : context;
         this.headers = headers == null ? new Headers() : headers;
-        this.bodyChunks = new ArrayList<>(16);
+        this.bodyChunks = Collections.synchronizedList(new ArrayList<>(16));
     }
 
     @Override
@@ -143,14 +143,19 @@ public class ZuulMessageImpl implements ZuulMessage {
 
     @Override
     public byte[] getBody() {
-        if (bodyChunks.size() == 0) {
-            return null;
+        int size;
+        List<HttpContent> chunksCopy;
+        synchronized (bodyChunks) {
+            if (bodyChunks.size() == 0) {
+                return null;
+            }
+            size = this.getBodyLength();
+            chunksCopy = new ArrayList<>(bodyChunks);
         }
 
-        int size = this.getBodyLength();
         byte[] body = new byte[size];
         int offset = 0;
-        for (HttpContent chunk : bodyChunks) {
+        for (HttpContent chunk : chunksCopy) {
             ByteBuf content = chunk.content();
             int len = content.writerIndex(); // writer idx tracks the total readable bytes in the buffer
             content.getBytes(0, body, offset, len);
@@ -161,12 +166,17 @@ public class ZuulMessageImpl implements ZuulMessage {
 
     @Override
     public int getBodyLength() {
-        int size = 0;
-        for (HttpContent chunk : bodyChunks) {
-            // writer index tracks the total number of bytes written to the buffer regardless of buffer reads
-            size += chunk.content().writerIndex();
+        long size = 0;
+        synchronized (bodyChunks) {
+            for (HttpContent chunk : bodyChunks) {
+                // writer index tracks the total number of bytes written to the buffer regardless of buffer reads
+                size += chunk.content().writerIndex();
+            }
         }
-        return size;
+        if (size > Integer.MAX_VALUE) {
+            throw new IllegalStateException("Body length exceeds Integer.MAX_VALUE");
+        }
+        return (int) size;
     }
 
     @Override

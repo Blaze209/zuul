@@ -74,7 +74,8 @@ public class HttpUtils {
         if (tokenized.length == 0) {
             return null;
         } else {
-            return tokenized[0].trim();
+            String clientIp = tokenized[0].trim();
+            return clientIp.isEmpty() ? null : clientIp;
         }
     }
 
