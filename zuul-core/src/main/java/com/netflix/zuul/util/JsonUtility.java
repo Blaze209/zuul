@@ -17,6 +17,7 @@ package com.netflix.zuul.util;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +28,7 @@ import org.slf4j.LoggerFactory;
 public class JsonUtility {
 
     private static final Logger logger = LoggerFactory.getLogger(JsonUtility.class);
+    private static final int MAX_RECURSION_DEPTH = 100;
 
     /**
      * Pass in a Map and this method will return a JSON string.
@@ -43,6 +45,20 @@ public class JsonUtility {
      * @param jsonData
      */
     public static String jsonFromMap(Map<String, Object> jsonData) {
+        return jsonFromMap(jsonData, new IdentityHashMap<>(), 0);
+    }
+
+    private static String jsonFromMap(Map<String, Object> jsonData, Map<Object, Boolean> visited, int depth) {
+        if (depth > MAX_RECURSION_DEPTH) {
+            logger.error("Max recursion depth reached in jsonFromMap");
+            return "\"...max recursion depth reached...\"";
+        }
+        if (visited.containsKey(jsonData)) {
+            logger.error("Circular reference detected in jsonFromMap");
+            return "\"...circular reference...\"";
+        }
+        visited.put(jsonData, Boolean.TRUE);
+
         try {
             JsonDocument json = new JsonDocument();
             json.startGroup();
@@ -51,13 +67,13 @@ public class JsonUtility {
                 Object data = jsonData.get(key);
                 if (data instanceof Map map) {
                     /* it's a nested map, so we'll recursively add the JSON of this map to the current JSON */
-                    json.addValue(key, jsonFromMap(map));
+                    json.addValue(key, jsonFromMap(map, visited, depth + 1));
                 } else if (data instanceof Object[] arr) {
                     /* it's an object array, so we'll iterate the elements and put them all in here */
-                    json.addValue(key, "[" + stringArrayFromObjectArray(arr) + "]");
+                    json.addValue(key, "[" + stringArrayFromObjectArray(arr, visited, depth + 1) + "]");
                 } else if (data instanceof Collection collection) {
                     /* it's a collection, so we'll iterate the elements and put them all in here */
-                    json.addValue(key, "[" + stringArrayFromObjectArray(collection.toArray()) + "]");
+                    json.addValue(key, "[" + stringArrayFromObjectArray(collection.toArray(), visited, depth + 1) + "]");
                 } else if (data instanceof int[] arr) {
                     /* it's an int array, so we'll get the string representation */
                     String intArray = Arrays.toString(arr);
@@ -65,7 +81,7 @@ public class JsonUtility {
                     intArray = intArray.replaceAll(" ", "");
                     json.addValue(key, intArray);
                 } else if (data instanceof JsonCapableObject jsonCapableObject) {
-                    json.addValue(key, jsonFromMap(jsonCapableObject.jsonMap()));
+                    json.addValue(key, jsonFromMap(jsonCapableObject.jsonMap(), visited, depth + 1));
                 } else {
                     /* all other objects we assume we are to just put the string value in */
                     json.addValue(key, String.valueOf(data));
@@ -79,22 +95,24 @@ public class JsonUtility {
         } catch (Exception e) {
             logger.error("Could not create JSON from Map. ", e);
             return "{}";
+        } finally {
+            visited.remove(jsonData);
         }
     }
 
     /*
      * return a string like: "one","two","three"
      */
-    private static String stringArrayFromObjectArray(Object data[]) {
+    private static String stringArrayFromObjectArray(Object data[], Map<Object, Boolean> visited, int depth) {
         StringBuilder arrayAsString = new StringBuilder();
         for (Object o : data) {
             if (arrayAsString.length() > 0) {
                 arrayAsString.append(",");
             }
             if (o instanceof Map) {
-                arrayAsString.append(jsonFromMap((Map<String, Object>) o));
+                arrayAsString.append(jsonFromMap((Map<String, Object>) o, visited, depth));
             } else if (o instanceof JsonCapableObject jsonCapableObject) {
-                arrayAsString.append(jsonFromMap(jsonCapableObject.jsonMap()));
+                arrayAsString.append(jsonFromMap(jsonCapableObject.jsonMap(), visited, depth));
             } else {
                 arrayAsString.append("\"").append(String.valueOf(o)).append("\"");
             }

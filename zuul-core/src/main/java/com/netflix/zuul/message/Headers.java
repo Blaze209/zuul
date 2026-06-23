@@ -77,7 +77,7 @@ public final class Headers {
      * return {@code null}.
      */
     @Nullable
-    public String getFirst(String headerName) {
+    public synchronized String getFirst(String headerName) {
         String normalName = HeaderName.normalize(Objects.requireNonNull(headerName, "headerName"));
         return getFirstNormal(normalName);
     }
@@ -87,7 +87,7 @@ public final class Headers {
      * return {@code null}.
      */
     @Nullable
-    public String getFirst(HeaderName headerName) {
+    public synchronized String getFirst(HeaderName headerName) {
         String normalName = Objects.requireNonNull(headerName, "headerName").getNormalised();
         return getFirstNormal(normalName);
     }
@@ -96,7 +96,7 @@ public final class Headers {
      * Get the first value found for this key even if there are multiple. If none, then
      * return the specified defaultValue.
      */
-    public String getFirst(String headerName, String defaultValue) {
+    public synchronized String getFirst(String headerName, String defaultValue) {
         Objects.requireNonNull(defaultValue, "defaultValue");
         String value = getFirst(headerName);
         if (value != null) {
@@ -109,7 +109,7 @@ public final class Headers {
      * Get the first value found for this key even if there are multiple. If none, then
      * return the specified defaultValue.
      */
-    public String getFirst(HeaderName headerName, String defaultValue) {
+    public synchronized String getFirst(HeaderName headerName, String defaultValue) {
         Objects.requireNonNull(defaultValue, "defaultValue");
         String value = getFirst(headerName);
         if (value != null) {
@@ -131,7 +131,7 @@ public final class Headers {
     /**
      * Returns all header values associated with the name.
      */
-    public List<String> getAll(String headerName) {
+    public synchronized List<String> getAll(String headerName) {
         String normalName = HeaderName.normalize(Objects.requireNonNull(headerName, "headerName"));
         return getAllNormal(normalName);
     }
@@ -139,7 +139,7 @@ public final class Headers {
     /**
      * Returns all header values associated with the name.
      */
-    public List<String> getAll(HeaderName headerName) {
+    public synchronized List<String> getAll(HeaderName headerName) {
         String normalName = Objects.requireNonNull(headerName, "headerName").getNormalised();
         return getAllNormal(normalName);
     }
@@ -166,7 +166,7 @@ public final class Headers {
      * name as returned by {@link HeaderName#getNormalised()}.  The second argument will be the value.  Do not modify
      * the headers during iteration.
      */
-    public void forEachNormalised(BiConsumer<? super String, ? super String> entryConsumer) {
+    public synchronized void forEachNormalised(BiConsumer<? super String, ? super String> entryConsumer) {
         for (int i = 0; i < size(); i++) {
             entryConsumer.accept(name(i), value(i));
         }
@@ -177,7 +177,7 @@ public final class Headers {
      *
      * If value is {@code null}, then not added, but any existing header of same name is removed.
      */
-    public void set(String headerName, @Nullable String value) {
+    public synchronized void set(String headerName, @Nullable String value) {
         String normalName = HeaderName.normalize(Objects.requireNonNull(headerName, "headerName"));
         setNormal(headerName, normalName, value);
     }
@@ -187,7 +187,7 @@ public final class Headers {
      *
      * If value is {@code null}, then not added, but any existing header of same name is removed.
      */
-    public void set(HeaderName headerName, String value) {
+    public synchronized void set(HeaderName headerName, String value) {
         String normalName = Objects.requireNonNull(headerName, "headerName").getNormalised();
         setNormal(headerName.getName(), normalName, value);
     }
@@ -359,7 +359,7 @@ public final class Headers {
     /**
      * Adds the name and value to the headers.
      */
-    public void add(String headerName, String value) {
+    public synchronized void add(String headerName, String value) {
         String normalName = HeaderName.normalize(Objects.requireNonNull(headerName, "headerName"));
         Objects.requireNonNull(value, "value");
         addNormal(headerName, normalName, value);
@@ -368,7 +368,7 @@ public final class Headers {
     /**
      * Adds the name and value to the headers.
      */
-    public void add(HeaderName headerName, String value) {
+    public synchronized void add(HeaderName headerName, String value) {
         String normalName = Objects.requireNonNull(headerName, "headerName").getNormalised();
         Objects.requireNonNull(value, "value");
         addNormal(headerName.getName(), normalName, value);
@@ -432,7 +432,7 @@ public final class Headers {
     /**
      * Removes the header entries that match the given header name, and returns them as a list.
      */
-    public List<String> remove(String headerName) {
+    public synchronized List<String> remove(String headerName) {
         String normalName = HeaderName.normalize(Objects.requireNonNull(headerName, "headerName"));
         return removeNormal(normalName);
     }
@@ -440,7 +440,7 @@ public final class Headers {
     /**
      * Removes the header entries that match the given header name, and returns them as a list.
      */
-    public List<String> remove(HeaderName headerName) {
+    public synchronized List<String> remove(HeaderName headerName) {
         String normalName = Objects.requireNonNull(headerName, "headerName").getNormalised();
         return removeNormal(normalName);
     }
@@ -478,7 +478,7 @@ public final class Headers {
     /**
      * Returns the collection of headers.
      */
-    public Collection<Header> entries() {
+    public synchronized Collection<Header> entries() {
         List<Header> entries = new ArrayList<>(size());
         for (int i = 0; i < size(); i++) {
             entries.add(new Header(new HeaderName(originalName(i), name(i)), value(i)));
@@ -490,7 +490,7 @@ public final class Headers {
      * Returns a set of header names found in this headers object.  If there are duplicate header names, the first
      * one present takes precedence.
      */
-    public Set<HeaderName> keySet() {
+    public synchronized Set<HeaderName> keySet() {
         Set<HeaderName> headerNames = new LinkedHashSet<>(size());
         for (int i = 0; i < size(); i++) {
             HeaderName headerName = new HeaderName(originalName(i), name(i));
@@ -506,7 +506,7 @@ public final class Headers {
     /**
      * Returns if there is a header entry that matches the given name.
      */
-    public boolean contains(String headerName) {
+    public synchronized boolean contains(String headerName) {
         String normalName = HeaderName.normalize(Objects.requireNonNull(headerName, "headerName"));
         return findNormal(normalName) != ABSENT;
     }
@@ -514,7 +514,7 @@ public final class Headers {
     /**
      * Returns if there is a header entry that matches the given name.
      */
-    public boolean contains(HeaderName headerName) {
+    public synchronized boolean contains(HeaderName headerName) {
         String normalName = Objects.requireNonNull(headerName, "headerName").getNormalised();
         return findNormal(normalName) != ABSENT;
     }
@@ -522,7 +522,7 @@ public final class Headers {
     /**
      * Returns if there is a header entry that matches the given name and value.
      */
-    public boolean contains(String headerName, String value) {
+    public synchronized boolean contains(String headerName, String value) {
         String normalName = HeaderName.normalize(Objects.requireNonNull(headerName, "headerName"));
         Objects.requireNonNull(value, "value");
         return containsNormal(normalName, value);
@@ -531,7 +531,7 @@ public final class Headers {
     /**
      * Returns if there is a header entry that matches the given name and value.
      */
-    public boolean contains(HeaderName headerName, String value) {
+    public synchronized boolean contains(HeaderName headerName, String value) {
         String normalName = Objects.requireNonNull(headerName, "headerName").getNormalised();
         Objects.requireNonNull(value, "value");
         return containsNormal(normalName, value);
@@ -549,7 +549,7 @@ public final class Headers {
     /**
      * Returns the number of header entries.
      */
-    public int size() {
+    public synchronized int size() {
         return names.size();
     }
 

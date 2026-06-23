@@ -94,7 +94,7 @@ public class ZuulMessageImpl implements ZuulMessage {
     }
 
     @Override
-    public void bufferBodyContents(HttpContent chunk) {
+    public synchronized void bufferBodyContents(HttpContent chunk) {
         setHasBody(true);
         ByteBufUtil.touch(chunk, "ZuulMessage buffering body content.");
         bodyChunks.add(chunk);
@@ -110,7 +110,7 @@ public class ZuulMessageImpl implements ZuulMessage {
     }
 
     @Override
-    public void setBodyAsText(String bodyText) {
+    public synchronized void setBodyAsText(String bodyText) {
         disposeBufferedBody();
         if (!Strings.isNullOrEmpty(bodyText)) {
             byte[] bytes = bodyText.getBytes(Charsets.UTF_8);
@@ -123,7 +123,7 @@ public class ZuulMessageImpl implements ZuulMessage {
     }
 
     @Override
-    public void setBody(byte[] body) {
+    public synchronized void setBody(byte[] body) {
         disposeBufferedBody();
         if (body != null && body.length > 0) {
             ByteBuf content = Unpooled.copiedBuffer(body);
@@ -136,18 +136,21 @@ public class ZuulMessageImpl implements ZuulMessage {
     }
 
     @Override
-    public String getBodyAsText() {
+    public synchronized String getBodyAsText() {
         byte[] body = getBody();
         return (body != null && body.length > 0) ? new String(getBody(), Charsets.UTF_8) : null;
     }
 
     @Override
-    public byte[] getBody() {
+    public synchronized byte[] getBody() {
         if (bodyChunks.size() == 0) {
             return null;
         }
 
         int size = this.getBodyLength();
+        if (size < 0) {
+            throw new RuntimeException("Message body too large: " + getBodyLengthAsLong());
+        }
         byte[] body = new byte[size];
         int offset = 0;
         for (HttpContent chunk : bodyChunks) {
@@ -160,8 +163,16 @@ public class ZuulMessageImpl implements ZuulMessage {
     }
 
     @Override
-    public int getBodyLength() {
-        int size = 0;
+    public synchronized int getBodyLength() {
+        long size = getBodyLengthAsLong();
+        if (size > Integer.MAX_VALUE) {
+            return -1;
+        }
+        return (int) size;
+    }
+
+    private long getBodyLengthAsLong() {
+        long size = 0;
         for (HttpContent chunk : bodyChunks) {
             // writer index tracks the total number of bytes written to the buffer regardless of buffer reads
             size += chunk.content().writerIndex();
@@ -175,14 +186,14 @@ public class ZuulMessageImpl implements ZuulMessage {
     }
 
     @Override
-    public void resetBodyReader() {
+    public synchronized void resetBodyReader() {
         for (HttpContent chunk : bodyChunks) {
             chunk.content().resetReaderIndex();
         }
     }
 
     @Override
-    public boolean finishBufferedBodyIfIncomplete() {
+    public synchronized boolean finishBufferedBodyIfIncomplete() {
         if (!bodyBufferedCompletely) {
             bufferBodyContents(new DefaultLastHttpContent());
             return true;
@@ -191,7 +202,7 @@ public class ZuulMessageImpl implements ZuulMessage {
     }
 
     @Override
-    public void disposeBufferedBody() {
+    public synchronized void disposeBufferedBody() {
         bodyChunks.forEach(chunk -> {
             if ((chunk != null) && (chunk.refCnt() > 0)) {
                 ByteBufUtil.touch(chunk, "ZuulMessage disposing buffered body");
@@ -202,7 +213,7 @@ public class ZuulMessageImpl implements ZuulMessage {
     }
 
     @Override
-    public void runBufferedBodyContentThroughFilter(ZuulFilter<?, ?> filter) {
+    public synchronized void runBufferedBodyContentThroughFilter(ZuulFilter<?, ?> filter) {
         // Loop optimized for the common case: Most filters' processContentChunk() return
         // original chunk passed in as is without any processing
         String filterName = filter.filterName();

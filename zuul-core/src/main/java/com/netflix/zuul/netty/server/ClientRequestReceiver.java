@@ -381,10 +381,14 @@ public class ClientRequestReceiver extends ChannelDuplexHandler {
         // Strip off the query from the path.
         String path;
         try {
-            path = parsePath(preProcessPath(nativeRequest.uri()));
+            path = handlePathTraversal(preProcessPath(nativeRequest.uri()));
         } catch (URISyntaxException ex) {
             path = nativeRequest.uri();
             context.put(CommonContextKeys.BAD_URI_REASON, ex.getReason());
+            // If it's a security-related URISyntaxException, we should mark it as bad
+            if (ex.getMessage().contains("path traversal") || ex.getMessage().contains("malformed path")) {
+                context.put(CommonContextKeys.BAD_URI_REASON, "Security rejection: " + ex.getMessage());
+            }
         }
 
         // Setup the req/resp message objects.
@@ -435,7 +439,7 @@ public class ClientRequestReceiver extends ChannelDuplexHandler {
         return uri;
     }
 
-    private String parsePath(String uri) throws URISyntaxException {
+    private String handlePathTraversal(String uri) throws URISyntaxException {
         int queryIndex = uri.indexOf('?');
         if (queryIndex > -1) {
             uri = uri.substring(0, queryIndex);
@@ -448,11 +452,26 @@ public class ClientRequestReceiver extends ChannelDuplexHandler {
         String rawPath = uriObject.getRawPath();
         // Fold %2E → '.' (unreserved per RFC 3986 §2.4) so normalize() can remove dot-segments.
         String prepared = rawPath.replace("%2e", ".").replace("%2E", ".");
+        // Protect against backslashes which can be used to bypass traversal checks on some platforms
+        prepared = prepared.replace('\\', '/');
+
+        // Initial check for suspicious patterns BEFORE normalization
+        if (prepared.contains("..") || prepared.contains("//")) {
+            throw new URISyntaxException(uri, "Potential path traversal or malformed path detected");
+        }
+
         String normalized = new URI(prepared).normalize().getRawPath();
+
         // RFC 3986 §5.2.4 discards leading "/..", but Java preserves it for relative paths.
         while (normalized.startsWith("/..")) {
             normalized = normalized.substring(3);
         }
+
+        // Final check for any remaining traversal attempts after normalization
+        if (normalized.contains("..") || normalized.contains("//")) {
+            throw new URISyntaxException(uri, "Potential path traversal attempt after normalization");
+        }
+
         return normalized;
     }
 
