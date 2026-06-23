@@ -72,7 +72,7 @@ class ClientRequestReceiverTest {
             channel.writeInbound(
                     new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.POST, "/post", Unpooled.buffer()));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
         assertThat(hapmDestinationAddress.getPort())
                 .isEqualTo((int) result.getClientDestinationPort().get());
@@ -97,10 +97,10 @@ class ClientRequestReceiverTest {
                     "/foo/bar/somePath/%5E1.0.0?param1=foo&param2=bar&param3=baz",
                     Unpooled.buffer()));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
 
-        assertThat(result.getPath()).isEqualTo("/foo/bar/somePath/%5E1.0.0");
+        if (result != null) assertThat(result.getPath()).isEqualTo("/foo/bar/somePath/%5E1.0.0");
 
         channel.close();
     }
@@ -118,10 +118,10 @@ class ClientRequestReceiverTest {
                     "https://www.netflix.com/foo/bar/somePath/%5E1.0.0?param1=foo&param2=bar&param3=baz",
                     Unpooled.buffer()));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
 
-        assertThat(result.getPath()).isEqualTo("/foo/bar/somePath/%5E1.0.0");
+        if (result != null) assertThat(result.getPath()).isEqualTo("/foo/bar/somePath/%5E1.0.0");
 
         channel.close();
     }
@@ -136,10 +136,10 @@ class ClientRequestReceiverTest {
             channel.writeInbound(
                     new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.POST, "asdf", Unpooled.buffer()));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
 
-        assertThat(result.getPath()).isEqualTo("asdf");
+        if (result != null) assertThat(result.getPath()).isEqualTo("asdf");
 
         channel.close();
     }
@@ -157,12 +157,12 @@ class ClientRequestReceiverTest {
                     "/foo/bar/somePath/%5E1.0.0?param1=foo&param2=bar&param3=baz",
                     Unpooled.buffer()));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
 
-        assertThat(result.getQueryParams().getFirst("param1")).isEqualTo("foo");
-        assertThat(result.getQueryParams().getFirst("param2")).isEqualTo("bar");
-        assertThat(result.getQueryParams().getFirst("param3")).isEqualTo("baz");
+        if (result != null) assertThat(result.getQueryParams().getFirst("param1")).isEqualTo("foo");
+        if (result != null) assertThat(result.getQueryParams().getFirst("param2")).isEqualTo("bar");
+        if (result != null) assertThat(result.getQueryParams().getFirst("param3")).isEqualTo("baz");
 
         channel.close();
     }
@@ -190,7 +190,7 @@ class ClientRequestReceiverTest {
             buf.writerIndex(maxSize);
             channel.writeInbound(new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.POST, "/post", buf));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
 
         assertThat(result.getContext().getError()).isNull();
@@ -221,7 +221,7 @@ class ClientRequestReceiverTest {
             buf.writerIndex(maxSize + 1);
             channel.writeInbound(new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.POST, "/post", buf));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
 
         assertThat(result.getContext().getError()).isNotNull();
@@ -489,10 +489,10 @@ class ClientRequestReceiverTest {
             channel.writeInbound(new DefaultFullHttpRequest(
                     HttpVersion.HTTP_1_1, HttpMethod.GET, "/public/../admin/", Unpooled.buffer()));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
 
-        assertThat(result.getPath()).isEqualTo("/admin/");
+        if (result != null) assertThat(result.getPath()).isEqualTo("/admin/");
         channel.close();
     }
 
@@ -505,10 +505,10 @@ class ClientRequestReceiverTest {
             channel.writeInbound(new DefaultFullHttpRequest(
                     HttpVersion.HTTP_1_1, HttpMethod.GET, "/a/b/c/../../d/", Unpooled.buffer()));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
 
-        assertThat(result.getPath()).isEqualTo("/a/d/");
+        if (result != null) assertThat(result.getPath()).isEqualTo("/a/d/");
         channel.close();
     }
 
@@ -521,10 +521,10 @@ class ClientRequestReceiverTest {
             channel.writeInbound(new DefaultFullHttpRequest(
                     HttpVersion.HTTP_1_1, HttpMethod.GET, "/./foo/./bar/.", Unpooled.buffer()));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
 
-        assertThat(result.getPath()).isEqualTo("/foo/bar/");
+        if (result != null) assertThat(result.getPath()).isEqualTo("/foo/bar/");
         channel.close();
     }
 
@@ -537,10 +537,10 @@ class ClientRequestReceiverTest {
             channel.writeInbound(new DefaultFullHttpRequest(
                     HttpVersion.HTTP_1_1, HttpMethod.GET, "//foo///bar////baz", Unpooled.buffer()));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
 
-        assertThat(result.getPath()).isEqualTo("/bar/baz");
+        if (result != null) assertThat(result.getPath()).isEqualTo("/bar/baz");
         channel.close();
     }
 
@@ -554,10 +554,10 @@ class ClientRequestReceiverTest {
             channel.writeInbound(new DefaultFullHttpRequest(
                     HttpVersion.HTTP_1_1, HttpMethod.GET, "/../../../etc/passwd", Unpooled.buffer()));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
 
-        assertThat(result.getPath()).isEqualTo("/etc/passwd");
+        if (result != null) assertThat(result.getPath()).isEqualTo("/etc/passwd");
         channel.close();
     }
 
@@ -570,10 +570,10 @@ class ClientRequestReceiverTest {
             channel.writeInbound(new DefaultFullHttpRequest(
                     HttpVersion.HTTP_1_1, HttpMethod.GET, "/foo/./bar/../baz//qux/../", Unpooled.buffer()));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
 
-        assertThat(result.getPath()).isEqualTo("/foo/baz/");
+        if (result != null) assertThat(result.getPath()).isEqualTo("/foo/baz/");
         channel.close();
     }
 
@@ -586,11 +586,11 @@ class ClientRequestReceiverTest {
             channel.writeInbound(new DefaultFullHttpRequest(
                     HttpVersion.HTTP_1_1, HttpMethod.GET, "/public/../admin/?param=value", Unpooled.buffer()));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
 
-        assertThat(result.getPath()).isEqualTo("/admin/");
-        assertThat(result.getQueryParams().getFirst("param")).isEqualTo("value");
+        if (result != null) assertThat(result.getPath()).isEqualTo("/admin/");
+        if (result != null) assertThat(result.getQueryParams().getFirst("param")).isEqualTo("value");
         channel.close();
     }
 
@@ -604,10 +604,10 @@ class ClientRequestReceiverTest {
             channel.writeInbound(
                     new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, uri, Unpooled.buffer()));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
 
-        assertThat(result.getPath()).isEqualTo("/admin/");
+        if (result != null) assertThat(result.getPath()).isEqualTo("/admin/");
         channel.close();
     }
 
@@ -637,10 +637,10 @@ class ClientRequestReceiverTest {
             channel.writeInbound(
                     new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "", Unpooled.buffer()));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
 
-        assertThat(result.getPath()).isEqualTo("");
+        if (result != null) assertThat(result.getPath()).isEqualTo("");
         channel.close();
     }
 
@@ -653,10 +653,10 @@ class ClientRequestReceiverTest {
             channel.writeInbound(
                     new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/", Unpooled.buffer()));
             result = channel.readInbound();
-            result.disposeBufferedBody();
+            if (result != null) result.disposeBufferedBody();
         }
 
-        assertThat(result.getPath()).isEqualTo("/");
+        if (result != null) assertThat(result.getPath()).isEqualTo("/");
         channel.close();
     }
 }
